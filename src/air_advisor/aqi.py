@@ -51,6 +51,34 @@ SEVERE = ("Severe",
           "experienced even during light physical activity")
 
 
+ADVICE_URL = "https://ncdc.mohfw.gov.in/uploads/pdf/air4.pdf"
+# (possible consequence, general population, vulnerable population), quoted from
+# NCDC, "Health Advisory on Air Pollution", table of AQI levels.
+ADVICE = {
+    "Good": ("Low risk", "No special precautions", "No special precautions"),
+    "Satisfactory": (
+        "Minor breathing discomfort in vulnerable population",
+        "No special precautions",
+        "Do less prolonged or strenuous outdoor physical exertion"),
+    "Moderate": (
+        "Breathing or other health related discomfort in vulnerable population",
+        "Do less prolonged or strenuous outdoor physical exertion",
+        "Avoid prolonged or strenuous outdoor physical exertion"),
+    "Poor": (
+        "Breathing discomfort in healthy people on prolonged exposure",
+        "Avoid outdoor physical exertion",
+        "Avoid outdoor physical activities"),
+    "Very Poor": (
+        "Respiratory illness in healthy people on prolonged exposure",
+        "Avoid outdoor physical activities, especially during morning and late evening hours",
+        "Remain indoors and keep activity levels low"),
+    "Severe": (
+        "Respiratory illness in healthy people on prolonged exposure",
+        "Avoid outdoor physical activities",
+        "Remain indoors and keep activity levels low"),
+}
+
+
 def classify(average, pollutant="pm25"):
     """Return (sub_index, category, statement). sub_index is None for Severe."""
     step = 0.1 if pollutant == "co" else 1

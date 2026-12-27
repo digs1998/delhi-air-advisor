@@ -1,0 +1,76 @@
+"""Export tests. OpenAQ is replaced by fakes, so nothing goes over the network."""
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from air_advisor import aqi, export, ingest
+
+NOW = datetime(2026, 12, 27, 6, tzinfo=timezone.utc)
+
+
+def stamp(when):
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def location(number, sensors=("pm25", "pm10", "no2"), last=NOW):
+    return {"name": f"Station {number}", "provider": {"name": "CPCB"},
+            "coordinates": {"latitude": 28.6, "longitude": 77.2},
+            "datetimeLast": {"utc": stamp(last)},
+            "sensors": [{"id": number * 10 + i, "parameter": {"name": n, "units": "µg/m³"}}
+                        for i, n in enumerate(sensors)]}
+
+
+def fake_api(locations, hours=14 * 24, broken=()):
+    def get(session, path, params):
+        if path == "/locations":
+            return locations
+        sensor = int(path.split("/")[2])
+        if sensor // 10 in broken:
+            raise RuntimeError("server error")
+        return [{"value": 80.0, "period": {"datetimeFrom": {
+            "utc": stamp(NOW - timedelta(hours=i))}}} for i in range(hours)]
+    return get
+
+
+def build(monkeypatch, locations, **kwargs):
+    monkeypatch.setattr(ingest, "api_get", fake_api(locations, **kwargs))
+    return export.build(None, NOW, log=lambda line: None, pause=0)
+
+
+def test_file_has_readings_advice_and_history(monkeypatch, tmp_path):
+    data = build(monkeypatch, [location(1)])
+    export.write(data, tmp_path / "out" / "air.json")
+    [station] = json.loads((tmp_path / "out" / "air.json").read_text())["stations"]
+
+    assert station["kind"] == "Government monitor"
+    assert station["overall"]["category"] == "Moderate"
+    assert station["latest"] == {"time": stamp(NOW), "pm25": 80.0}
+    assert len(station["trend"]) == 7 * 24 + 1
+    assert station["typical_by_hour"] == [80.0] * 24
+    assert data["advice"]["Moderate"]["general"] == aqi.ADVICE["Moderate"][1]
+
+
+def test_thin_data_gets_no_aqi_and_no_typical_hours(monkeypatch):
+    [station] = build(monkeypatch, [location(1)], hours=5)["stations"]
+    assert station["overall"] is None
+    assert station["typical_by_hour"] == [None] * 24
+
+
+def test_stations_silent_for_over_three_days_are_left_out(monkeypatch):
+    data = build(monkeypatch, [location(1), location(2, last=NOW - timedelta(days=4))])
+    assert [s["name"] for s in data["stations"]] == ["Station 1"]
+
+
+def test_one_failing_station_does_not_stop_the_export(monkeypatch):
+    data = build(monkeypatch, [location(i) for i in range(1, 6)], broken={3})
+    assert (len(data["stations"]), data["failed_stations"]) == (4, 1)
+
+
+def test_refuses_to_publish_when_many_stations_fail(monkeypatch):
+    with pytest.raises(SystemExit):
+        build(monkeypatch, [location(1), location(2)], broken={2})
+
+
+def test_advice_covers_every_category():
+    assert set(aqi.ADVICE) == {band[2] for band in aqi.BANDS} | {aqi.SEVERE[0]}

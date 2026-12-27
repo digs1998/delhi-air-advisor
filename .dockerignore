@@ -3,6 +3,7 @@
 .git
 .venv
 data/
+site/data/
 **/__pycache__
 build/
 **/*.egg-info

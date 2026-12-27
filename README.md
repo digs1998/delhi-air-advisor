@@ -24,3 +24,13 @@ about 1 km before being sent to OpenAQ, and are not written to disk.
 
 Only stations within about 3 km count as local. An air quality category is shown
 only for local readings from the last 24 hours, marked as delayed after 3.
+
+## Data export for the website (Delhi NCR)
+
+    python -m air_advisor.export          # writes site/data/air.json
+
+With Docker:
+
+    docker run --rm --env-file .env -v "$PWD/site/data:/app/site/data" delhi-air-advisor python -m air_advisor.export
+
+A full run takes several minutes, to stay within OpenAQ's request limits.

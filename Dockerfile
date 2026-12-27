@@ -8,7 +8,7 @@ COPY src ./src
 RUN pip install --no-cache-dir . && rm -rf build src pyproject.toml README.md
 COPY .streamlit/config.toml .streamlit/
 
-RUN useradd --create-home app && mkdir data && chown app data
+RUN useradd --create-home app && mkdir -p data site/data && chown -R app data site
 USER app
 EXPOSE 8501
 # Inside the container Streamlit must listen on all interfaces. Publish the port

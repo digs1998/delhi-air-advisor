@@ -49,11 +49,11 @@ def test_image_has_app_but_no_env_file_and_runs_unprivileged():
     result = docker("build", "-t", tag, str(ROOT))
     assert result.returncode == 0, result.stderr
     result = docker("run", "--rm", "--network=none", tag, "sh", "-c",
-                    "id -u; ls -A /app; python -c 'import air_advisor.ingest'")
+                    "id -u; ls -A /app; python -c 'import air_advisor.ingest, air_advisor.export'")
     assert result.returncode == 0, result.stderr
     uid, *files = result.stdout.split()
     assert uid != "0"
-    assert sorted(files) == [".streamlit", "data"]
+    assert sorted(files) == [".streamlit", "data", "site"]
 
 
 def test_container_serves_the_dashboard():

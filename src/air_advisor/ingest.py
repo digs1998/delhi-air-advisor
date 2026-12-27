@@ -47,6 +47,7 @@ def nearest_stations(locations, now, count=3, max_age_hours=3):
                 usable.append({"sensor_id": sensor["id"], "name": loc["name"],
                                "source": (loc.get("provider") or {}).get("name") or "unknown",
                                "distance_m": loc.get("distance") or 0,
+                               "coordinates": loc.get("coordinates") or {},
                                "others": others})
                 break
     return sorted(usable, key=lambda s: s["distance_m"])[:count]
