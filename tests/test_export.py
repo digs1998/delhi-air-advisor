@@ -44,6 +44,7 @@ def test_file_has_readings_advice_and_history(monkeypatch, tmp_path):
     [station] = json.loads((tmp_path / "out" / "air.json").read_text())["stations"]
 
     assert station["kind"] == "Government monitor"
+    assert station["licence"] is None
     assert station["overall"]["category"] == "Moderate"
     assert station["latest"] == {"time": stamp(NOW), "pm25": 80.0}
     assert len(station["trend"]) == 7 * 24 + 1

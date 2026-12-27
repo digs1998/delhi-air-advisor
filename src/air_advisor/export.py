@@ -85,6 +85,7 @@ def station_record(session, station, now, pause):
         "lat": station["coordinates"].get("latitude"),
         "lon": station["coordinates"].get("longitude"),
         "source": station["source"],
+        "licence": ", ".join(station["licences"]) or None,
         "kind": KINDS.get(station["source"], "Other monitor"),
         "latest": {"time": latest_hour, "pm25": latest_value},
         "pollutants": rows,

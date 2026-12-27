@@ -1,0 +1,71 @@
+name: Deploy site
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"  # every 3 hours (UTC), off the busy start of the hour
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/**", "Dockerfile", "pyproject.toml", ".github/workflows/deploy.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build -t delhi-air-advisor .
+
+      # The only step that sees the API key. The key is never written to a file.
+      - name: Export data and page
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: |
+          mkdir site
+          docker run --rm --user "$(id -u)" -e OPENAQ_API_KEY -v "$PWD/site:/app/site" \
+            delhi-air-advisor python -m air_advisor.export
+
+      # Scheduled runs publish only new readings; code changes and manual runs always do.
+      - name: Check for new readings
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          PUBLISHED: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/air.json
+        run: |
+          if [ "$EVENT" = "schedule" ]; then
+            echo "deploy=$(python3 src/air_advisor/changed.py site/data/air.json "$PUBLISHED")" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        if: steps.check.outputs.deploy == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

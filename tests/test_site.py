@@ -28,7 +28,7 @@ def station(name="Near", km=1.0, age=1, category="Moderate", overall=True,
            "hours": 24 if category else 4, "sub_index": 167 if category else None,
            "category": category}
     return {"id": 1, "name": name, "lat": HERE["latitude"] + km / 111.2, "lon": HERE["longitude"],
-            "source": "CPCB", "kind": kind, "latest": {"time": stamp(age), "pm25": pm25},
+            "source": "CPCB", "licence": None, "kind": kind, "latest": {"time": stamp(age), "pm25": pm25},
             "pollutants": [row],
             "overall": {"sub_index": 167, "category": category, "main": ["pm25"]}
             if category and overall else None,
@@ -147,6 +147,12 @@ def test_search_for_a_place(open_page):
 def test_flags_disagreeing_monitor_and_sensor(open_page):
     page = open_page([station(), station("Sensor", km=2, kind="Low-cost sensor", pm25=200.0)])
     assert "differ widely" in text(page, "#stations")
+
+
+def test_credits_openaq_the_provider_and_its_licence(open_page):
+    page = open_page([station() | {"source": "AirGradient", "licence": "CC BY 4.0"}])
+    sources = text(page, "#sources")
+    assert "OpenAQ" in sources and "AirGradient (CC BY 4.0)" in sources
 
 
 def test_station_names_are_not_treated_as_html(open_page):

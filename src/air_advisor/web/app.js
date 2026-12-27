@@ -10,6 +10,8 @@ const LOOK = {
 const NEUTRAL = [null, "#8e97a8", "#4a5366"];
 const NAMES = { pm25: "PM2.5", pm10: "PM10", no2: "NO₂", so2: "SO₂", co: "CO", o3: "O₃", nh3: "NH₃" };
 
+const PROVIDERS = { CPCB: "Central Pollution Control Board, India", AirNow: "US EPA AirNow" };
+
 const $ = (id) => document.getElementById(id);
 // Station and place names come from other services, so never treat them as HTML.
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -212,7 +214,10 @@ async function load() {
   const response = await fetch("data/air.json", { cache: "no-cache" });
   if (!response.ok) throw new Error(response.status);
   data = await response.json();
-  $("sources").innerHTML = `Measured data: <a href="https://openaq.org">OpenAQ</a>, from ${esc([...new Set(data.stations.map((s) => s.source))].join(", "))}.
+  // Every provider is credited with the licence OpenAQ records for it.
+  const credits = [...new Set(data.stations.map((s) => `${PROVIDERS[s.source] || s.source} (${s.licence || "no licence recorded by OpenAQ"})`))];
+  $("sources").innerHTML = `Measured data: accessed through <a href="https://openaq.org">OpenAQ</a>, from ${esc(credits.join("; "))}.
+    Readings are preliminary and have been averaged and classified by this project.
     Advice: <a href="${esc(data.sources.advice)}">NCDC health advisory</a>. Health statements and limits: CPCB National Air Quality Index.
     Estimates and place search: <a href="https://open-meteo.com">Open-Meteo</a>. Calculated here, not CPCB's published AQI. Information, not medical advice.`;
 }

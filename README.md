@@ -24,3 +24,13 @@ Then open http://localhost:8000.
     docker run --rm -p 127.0.0.1:8000:8000 -v "$PWD/site/data:/app/site/data" delhi-air-advisor
 
 Keep the `127.0.0.1:` part, so other devices on your network cannot reach it.
+
+## Publishing
+
+`.github/workflows/deploy.yml` runs every 3 hours, on changes to the app, or by
+hand. It needs the `OPENAQ_API_KEY` repository secret and Pages set to "GitHub
+Actions". GitHub may start scheduled runs late, and disables them after 60 days
+without repository activity.
+
+Data is accessed through OpenAQ (https://openaq.org); the page credits each
+provider with the licence OpenAQ records. None is recorded for CPCB.

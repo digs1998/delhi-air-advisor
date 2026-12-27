@@ -55,6 +55,7 @@ def nearest_stations(locations, now, count=3, max_age_hours=3):
                                "source": (loc.get("provider") or {}).get("name") or "unknown",
                                "distance_m": loc.get("distance") or 0,
                                "coordinates": loc.get("coordinates") or {},
+                               "licences": [x["name"] for x in loc.get("licenses") or []],
                                "others": others})
                 break
     return sorted(usable, key=lambda s: s["distance_m"])[:count]
