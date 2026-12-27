@@ -1,7 +1,7 @@
 import sqlite3
 from datetime import datetime, timezone
 
-from ingest import init_db, nearest_stations, save, to_rows
+from air_advisor.ingest import init_db, nearest_stations, save, to_rows
 
 NOW = datetime(2026, 12, 27, 6, tzinfo=timezone.utc)
 

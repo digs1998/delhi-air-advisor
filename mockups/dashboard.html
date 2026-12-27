@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delhi Air Advisor: design mockup</title>
+<style>
+/* Glass look. --tint colours the whole page by air quality; --deep is its readable shade. */
+:root{--tint:#e5484d;--deep:#b4232a;--ink:#12151c;--ink2:#3a414d;--muted:#59616e;--base:#eef1f6;--glass:rgba(255,255,255,.52);--edge:rgba(255,255,255,.75);--line:rgba(20,25,40,.10)}
+@media (prefers-color-scheme:dark){:root{--ink:#f5f6f8;--ink2:#d3d7df;--muted:#aab1bd;--base:#0b0d12;--glass:rgba(30,34,44,.52);--edge:rgba(255,255,255,.16);--line:rgba(255,255,255,.12)}}
+body{--mark:var(--deep)}
+@media (prefers-color-scheme:dark){body{--mark:var(--tint)}}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);background:var(--base);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(60vmax 55vmax at 8% 4%,color-mix(in srgb,var(--tint) 78%,transparent),transparent 70%),
+ radial-gradient(55vmax 50vmax at 96% 30%,color-mix(in srgb,var(--tint) 52%,transparent),transparent 70%),
+ radial-gradient(70vmax 55vmax at 40% 108%,color-mix(in srgb,var(--tint) 62%,transparent),transparent 72%),var(--base)}
+.glass,.card,.demo,button,input{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 1px rgba(255,255,255,.12),0 10px 34px rgba(15,20,40,.12)}
+@media (prefers-reduced-transparency:reduce){.card,.demo,button,input{background:var(--base);backdrop-filter:none}}
+.demo{margin:12px auto 0;max-width:1140px;border-radius:22px;padding:10px 16px;text-align:center;font-size:13px}
+.demo button{margin:4px 0 0 4px;padding:3px 11px;box-shadow:none}
+button,input{font:inherit;color:var(--ink);border-radius:999px;padding:7px 15px}
+button{cursor:pointer}button.on{background:var(--deep);border-color:var(--deep);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:20px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:28px;letter-spacing:-.025em;font-weight:700}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.sub{color:var(--ink2);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{border-radius:30px;padding:22px 24px;min-width:0}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:860px){.grid>*{grid-column:span 12}main{padding:12px}.demo{margin:8px 12px 0}.card{padding:16px;border-radius:26px}#stations,#hours{overflow-x:auto}#stations td,#stations th{font-size:12px;padding:6px 3px}#hours svg{min-width:620px}}
+#heroCard{background:linear-gradient(150deg,color-mix(in srgb,var(--tint) 34%,var(--glass)),var(--glass) 75%)}
+.aqi{font-size:92px;font-weight:200;line-height:1;letter-spacing:-.05em}
+.pill{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:21px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--tint);box-shadow:0 0 0 4px color-mix(in srgb,var(--tint) 30%,transparent);flex:none}
+.scale{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:18px}
+.scale i{height:7px;border-radius:99px;opacity:.38}.scale i.on{opacity:1;height:11px;margin-top:-2px}
+.tag{display:inline-block;background:var(--glass);border:1px solid var(--edge);border-radius:99px;padding:2px 11px;font-size:12px;color:var(--ink2);margin:10px 6px 0 0}
+.advice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.advice{grid-template-columns:1fr}.aqi{font-size:76px}}
+.advice div{background:color-mix(in srgb,var(--tint) 16%,var(--glass));border:1px solid var(--edge);border-radius:20px;padding:14px 16px}
+.advice b{display:block;font-size:17px;margin-top:4px;line-height:1.35}
+.quote{margin-top:12px;color:var(--ink2)}
+svg{width:100%;display:block;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:500}
+td .bar{height:9px;border-radius:99px;background:var(--mark)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--base);padding:4px 10px;border-radius:10px;font-size:12px;display:none;z-index:9}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div class="demo"><b>Design mockup with sample numbers.</b> Not real readings. Preview:
+<button data-s="good">Good</button><button data-s="sat">Satisfactory</button><button data-s="mid">Moderate</button><button data-s="poor">Poor</button><button data-s="bad">Very Poor</button><button data-s="severe">Severe</button><button data-s="none">No recent data</button><button data-s="far">No station nearby</button></div>
+<main>
+<header>
+  <div><h1>Delhi Air Advisor</h1><div class="sub" id="where"></div></div>
+  <div><input id="place" placeholder="Search any place" aria-label="Search any place" style="margin-right:6px"><button id="loc">◎ Use my location</button><div class="note">Measured data: your location stays in your browser.</div></div>
+</header>
+<div class="grid" id="root">
+  <section class="card c5" id="heroCard"><h2>Air quality now</h2><div id="hero"></div></section>
+  <section class="card c7"><h2>What to do</h2><div id="advice"></div></section>
+  <section class="card c12"><h2>Time outdoors: typical PM2.5 by hour, past 14 days</h2><div id="hours"></div></section>
+  <section class="card c6"><h2>What is driving the AQI</h2><div id="pol"></div></section>
+  <section class="card c6"><h2>PM2.5, past 7 days <span style="text-transform:none">(µg/m³)</span></h2><div id="trend"></div></section>
+  <section class="card c12"><h2>Stations near you</h2><div id="stations"></div></section>
+  <section class="card c12 sub">Advice: <a href="https://ncdc.mohfw.gov.in/uploads/pdf/air4.pdf">Health Advisory on Air Pollution, NCDC (Ministry of Health)</a>. Scale: CPCB National Air Quality Index. Data: OpenAQ. This page is information, not medical advice.</section>
+</div>
+</main>
+<div id="tip"></div>
+<script>
+// Colour is always paired with the category name. Advice is quoted from the NCDC table.
+const cat=(name,i,tint,deep,impact,gen,vul)=>({name,i,tint,deep,impact,gen,vul});
+const CAT={
+ good:cat("Good",0,"#30b566","#0f7a3d","Low risk","No special precautions","No special precautions"),
+ sat:cat("Satisfactory",1,"#9ccc3c","#4c7413","Minor breathing discomfort in vulnerable population","No special precautions","Do less prolonged or strenuous outdoor physical exertion"),
+ mid:cat("Moderate",2,"#ffcc00","#8a6500","Breathing or other health related discomfort in vulnerable population","Do less prolonged or strenuous outdoor physical exertion","Avoid prolonged or strenuous outdoor physical exertion"),
+ poor:cat("Poor",3,"#ff8a1f","#b35300","Breathing discomfort in healthy people on prolonged exposure","Avoid outdoor physical exertion","Avoid outdoor physical activities"),
+ bad:cat("Very Poor",4,"#f0453a","#b4232a","Respiratory illness in healthy people on prolonged exposure","Avoid outdoor physical activities, especially during morning and late evening hours","Remain indoors and keep activity levels low"),
+ severe:cat("Severe",5,"#a51d45","#8c1537","Respiratory illness in healthy people on prolonged exposure","Avoid outdoor physical activities","Remain indoors and keep activity levels low")};
+const NEUTRAL={tint:"#8e97a8",deep:"#4a5366"};
+const COLORS=Object.values(CAT).map(c=>c.tint);
+const shape=[1.05,1.08,1.1,1.12,1.15,1.2,1.28,1.36,1.33,1.18,1,.84,.72,.64,.6,.63,.72,.88,1.05,1.14,1.16,1.14,1.1,1.07];
+const LIMITS={"PM2.5":[30,60,90,120,250],"PM10":[50,100,250,350,430],"CO":[1,2,10,17,34],"NO₂":[40,80,180,280,400],"SO₂":[40,80,380,800,1600],"O₃":[50,100,168,208,748]};
+function sub(name,v){const step=name==="CO"?.1:1;let low=0;const I=[[0,50],[51,100],[101,200],[201,300],[301,400]];
+  for(let i=0;i<5;i++){const high=LIMITS[name][i];if(v<=high)return Math.round(I[i][0]+(v-low)*(I[i][1]-I[i][0])/(high-low));low=high+step}return null}
+function sample(pm,pm10){const rows=[["PM2.5",pm,"µg/m³"],["PM10",pm10,"µg/m³"],["CO",+(pm*.0126).toFixed(1),"mg/m³"],["NO₂",Math.round(pm*.3),"µg/m³"],["SO₂",Math.round(pm*.06),"µg/m³"],["O₃",8,"µg/m³"]]
+  .map(r=>[...r,sub(r[0],r[1])]).sort((a,b)=>(b[3]??999)-(a[3]??999));return {aqi:sub("PM2.5",pm)??"401+",pm,pol:rows}}
+const DATA={good:sample(20,32),sat:sample(45,72),mid:sample(73,117),poor:sample(105,168),bad:sample(174,294),severe:sample(290,406)};
+const $=id=>document.getElementById(id), tip=$("tip");
+const hh=h=>String(h).padStart(2,"0")+":00";
+function hover(el){el.querySelectorAll("[data-t]").forEach(n=>{n.onmousemove=e=>{tip.textContent=n.dataset.t;tip.style.display="block";tip.style.left=e.clientX+12+"px";tip.style.top=e.clientY-30+"px"};n.onmouseleave=()=>tip.style.display="none"})}
+function render(key){
+  document.querySelectorAll("[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===key));
+  const none=key==="none", far=key==="far", k=(none||far)?"bad":key, c=CAT[k], d=DATA[k];
+  const look=(none||far)?NEUTRAL:c;
+  for(const v of ["tint","deep"]) document.documentElement.style.setProperty("--"+v,look[v]);
+  $("hero").innerHTML=none
+   ?`<div class="pill"><span class="dot"></span>No current reading</div><p class="quote">No station within 3 km has reported in the last 24 hours, so no category is shown.</p><span class="tag">Last seen 30 h ago</span>`
+   :`<div class="aqi">${d.aqi}</div><div class="pill"><span class="dot"></span>${c.name}</div><div class="sub">Main pollutant: ${d.pol[0][0]}</div>
+     <div class="scale">${COLORS.map((x,i)=>`<i class="${i===c.i?"on":""}" style="background:${x}" title="${["Good","Satisfactory","Moderate","Poor","Very Poor","Severe"][i]}"></i>`).join("")}</div>
+     <span class="tag">Sample monitor · 1.2 km</span><span class="tag">Government monitor</span><span class="tag">1 h old · 22 of 24 hours</span>`;
+  $("advice").innerHTML=none
+   ?`<p>Advice needs a current reading. Check CPCB's Sameer app meanwhile.</p>`
+   :`<div class="advice"><div><span class="sub">Everyone</span><b>${c.gen}</b></div><div><span class="sub">Children, older adults, heart or lung conditions</span><b>${c.vul}</b></div></div><p class="quote">Possible health consequence: ${c.impact}.</p>`;
+
+  const v=shape.map(s=>Math.round(d.pm*s)), max=Math.max(...v), W=1100,H=150,bw=W/24;
+  let best=0,low=1e9; for(let i=0;i<=21;i++){const s=v[i]+v[i+1]+v[i+2]; if(s<low){low=s;best=i}}
+  $("hours").innerHTML=`<p style="margin-bottom:16px"><b style="font-size:18px">Usually lowest: ${hh(best)} to ${hh(best+3)}</b><br><span class="sub">${c.i>=3&&!none?"Lowest is not the same as safe. Follow the advice above even in these hours.":"A past pattern, not a forecast. Check the current reading before going out."}</span></p>
+  <svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Typical PM2.5 for each hour of the day">${v.map((x,i)=>{const h=x/max*H,on=i>=best&&i<best+3,X=i*bw+2,w=bw-4;return `<g data-t="${hh(i)}: typically ${x} µg/m³"><rect x="${i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/><path d="M${X} ${H}V${H-h+4}q0-4 4-4h${w-8}q4 0 4 4V${H}z" fill="var(--mark)" opacity="${on?1:.25}"/>${i%3===0?`<text x="${i*bw+bw/2}" y="${H+16}" text-anchor="middle">${hh(i)}</text>`:""}</g>`}).join("")}</svg>`;
+
+  $("pol").innerHTML=none?`<p class="sub">Needs at least three pollutants with 16 of the last 24 hours.</p>`
+   :`<table><tr><th>Pollutant</th><th>Average</th><th style="width:40%">Sub-index</th><th></th></tr>${d.pol.map(p=>`<tr><td>${p[0]}</td><td>${p[1]} ${p[2]}</td><td><div class="bar" style="width:${Math.max(3,(p[3]??400)/400*100)}%"></div></td><td>${p[3]??"Severe"}</td></tr>`).join("")}</table><p class="note">The highest sub-index is the AQI. CO and O₃ use 8-hour averages, the rest 24-hour.</p>`;
+
+  const t=Array.from({length:56},(_,i)=>{const h=(i*3)%24;return Math.round(d.pm*shape[h]*(1+.18*Math.sin(i/7)))});
+  const top=Math.ceil(Math.max(...t)/20)*20,x=i=>34+i*(516/55),y=q=>170-q/top*160, end=none?46:56;
+  $("trend").innerHTML=`<svg viewBox="0 0 560 192" role="img" aria-label="PM2.5 over the past seven days">${[0,.5,1].map(f=>`<line x1="34" x2="550" y1="${y(top*f)}" y2="${y(top*f)}" stroke="var(--line)"/><text x="28" y="${y(top*f)+4}" text-anchor="end">${top*f}</text>`).join("")}
+  <polyline fill="none" stroke="var(--mark)" stroke-width="2.5" stroke-linejoin="round" points="${t.slice(0,end).map((q,i)=>x(i)+","+y(q)).join(" ")}"/>${t.slice(0,end).map((q,i)=>`<circle cx="${x(i)}" cy="${y(q)}" r="6" fill="transparent" data-t="${7-Math.floor(i/8)} days ago, ${hh((i*3)%24)}: ${q} µg/m³"/>`).join("")}
+  ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((n,i)=>`<text x="${x(i*8+4)}" y="188" text-anchor="middle">${n}</text>`).join("")}</svg>${none?'<p class="note">The line stops where data stops.</p>':""}`;
+
+  $("stations").innerHTML=`<table><tr><th>Station</th><th>Type</th><th>Distance</th><th>Latest PM2.5</th><th>Reading age</th></tr>
+  <tr><td>Sample monitor</td><td>Government monitor</td><td>1.2 km</td><td>${d.pm+9} µg/m³</td><td>${none?"30 h":"1 h"}</td></tr>
+  <tr><td>Community sensor (sample)</td><td>Low-cost sensor</td><td>2.1 km</td><td>${none?"–":Math.round(d.pm*1.45)+" µg/m³"}</td><td>${none?"offline":"1 h"}</td></tr></table>
+  ${none||c.i<2?"":'<p class="note">⚠ These two differ widely for the same hour. They are shown separately and not averaged.</p>'}`;
+  $("where").textContent=(key==="far"?"A place with no station nearby (sample)":"Near central Delhi (sample)")+" · updated 12:00 IST · next update about 15:00";
+  if(key==="far"){
+    $("hero").innerHTML=`<div class="aqi">117</div><div class="pill"><span class="dot"></span>Model estimate, µg/m³ PM2.5</div><p class="quote">No monitoring station within 3 km. This is a computer model covering a wide area, not a measurement of your street.</p><span class="tag">Open-Meteo (sample)</span><span class="tag">Not local</span>`;
+    $("advice").innerHTML=`<p>No health advice from an estimate, because it can be well below what a nearby monitor would read.</p>`;
+    for(const id of ["hours","pol","trend"]) $(id).innerHTML='<p class="sub">Needs measured readings nearby.</p>';
+    $("stations").innerHTML='<p class="sub">Nearest station: 14 km away (sample). Too far to describe this place.</p>';
+  }
+}
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>render(b.dataset.s));
+$("loc").onclick=()=>$("loc").textContent="✓ Location on (mockup only)";
+render("bad");
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "delhi-air-advisor"
+version = "0.1.0"
+description = "Local PM2.5 readings and official health impact statements"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pandas", "python-dotenv", "requests", "streamlit"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

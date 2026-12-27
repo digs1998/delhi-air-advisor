@@ -13,3 +13,9 @@ id = "quoted-64-hex"
 description = "Quoted 64-character hex string (OpenAQ key format)"
 regex = '''["']([a-f0-9]{64})["']'''
 secretGroup = 1
+
+[[rules]]
+id = "api-key-in-url"
+description = "API key written into a web address (data.gov.in style)"
+regex = '''(?i)[?&]api[-_]?key=([a-f0-9]{40,64})'''
+secretGroup = 1

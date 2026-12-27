@@ -18,6 +18,19 @@ def test_hook_blocks_commit_with_key(tmp_path, line):
     assert commit(tmp_path, line.format(secrets.token_hex(32))) != 0
 
 
+@pytest.mark.parametrize("line", [
+    "DATA_GOV_API_KEY={}",
+    'url = "https://api.data.gov.in/resource/x?api-key={}&format=json"',
+    'params = {{"api-key": "{}"}}',
+])
+def test_hook_blocks_commit_with_data_gov_key(tmp_path, line):
+    assert commit(tmp_path, line.format(secrets.token_hex(28))) != 0
+
+
+def test_hook_allows_url_that_reads_the_key_from_a_variable(tmp_path):
+    assert commit(tmp_path, 'url = f"https://x.in/r?api-key={key}"') == 0
+
+
 def test_hook_allows_clean_commit(tmp_path):
     assert commit(tmp_path, 'key = os.environ["OPENAQ_API_KEY"]') == 0
 

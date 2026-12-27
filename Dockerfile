@@ -2,12 +2,15 @@ FROM python:3.13-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy only what the app needs. Secrets are passed in when the container runs.
-COPY ingest.py .
+# Copy only what the package needs. Secrets are passed in when the container runs.
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install --no-cache-dir . && rm -rf build src pyproject.toml README.md
+COPY .streamlit/config.toml .streamlit/
 
 RUN useradd --create-home app && mkdir data && chown app data
 USER app
-CMD ["python", "ingest.py"]
+EXPOSE 8501
+# Inside the container Streamlit must listen on all interfaces. Publish the port
+# on 127.0.0.1 (see README) so that only this computer can reach it.
+CMD ["sh", "-c", "exec streamlit run \"$(python -c 'from importlib.util import find_spec; print(find_spec(\"air_advisor.dashboard\").origin)')\" --server.address=0.0.0.0 --server.headless=true"]
