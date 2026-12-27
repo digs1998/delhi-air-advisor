@@ -1,0 +1,15 @@
+# Keep gitleaks' default rules, then add the shapes of an OpenAQ key they miss.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "openaq-api-key-header"
+description = "Hard-coded X-API-Key header"
+regex = '''(?i)x-api-key["']?\]?\s*[=:,]\s*["']?([a-f0-9]{64})'''
+secretGroup = 1
+
+[[rules]]
+id = "quoted-64-hex"
+description = "Quoted 64-character hex string (OpenAQ key format)"
+regex = '''["']([a-f0-9]{64})["']'''
+secretGroup = 1
