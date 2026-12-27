@@ -8,10 +8,13 @@ version = "0.1.0"
 description = "Local PM2.5 readings and official health impact statements"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["pandas", "python-dotenv", "requests", "streamlit"]
+dependencies = ["python-dotenv", "requests"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["playwright", "pytest"]
+
+[tool.setuptools.package-data]
+air_advisor = ["web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,6 +1,7 @@
 import sqlite3
 from datetime import datetime, timezone
 
+from air_advisor import ingest
 from air_advisor.ingest import init_db, nearest_stations, save, to_rows
 
 NOW = datetime(2026, 12, 27, 6, tzinfo=timezone.utc)
@@ -32,3 +33,28 @@ def test_rerun_does_not_duplicate():
     save(conn, [(1, "t", 10.0)])
     save(conn, [(1, "t", 12.0)])
     assert conn.execute("SELECT value FROM pm25").fetchall() == [(12.0,)]
+
+
+def test_only_rounded_location_is_sent_and_none_is_saved(monkeypatch):
+    sent = []
+
+    def fake(session, path, params):
+        sent.append(params)
+        if path == "/locations":
+            return [station("near", 100, "2026-12-27T05:00:00Z")]
+        return [{"value": 80.0, "period": {"datetimeFrom": {"utc": "2026-12-27T05:00:00Z"}}}]
+
+    monkeypatch.setattr(ingest, "api_get", fake)
+    conn = sqlite3.connect(":memory:")
+    ingest.ingest(conn, None, 12.345678, 45.678912, 2, NOW, log=lambda line: None)
+
+    assert sent[0]["coordinates"] == "12.35,45.68"
+    saved = "\n".join(conn.iterdump())
+    assert "12.3" not in saved and "45.6" not in saved
+
+
+def test_stations_beyond_3_km_are_chosen_only_on_request():
+    stations = [station("near", 100, "2026-12-27T05:00:00Z"),
+                station("far", 9000, "2026-12-27T05:00:00Z")]
+    assert [s["name"] for s in ingest.select_stations(stations, NOW)] == ["near"]
+    assert len(ingest.select_stations(stations, NOW, include_far=True)) == 2

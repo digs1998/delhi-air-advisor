@@ -74,3 +74,8 @@ def test_refuses_to_publish_when_many_stations_fail(monkeypatch):
 
 def test_advice_covers_every_category():
     assert set(aqi.ADVICE) == {band[2] for band in aqi.BANDS} | {aqi.SEVERE[0]}
+
+
+def test_page_is_copied_next_to_the_data(tmp_path):
+    export.copy_page(tmp_path)
+    assert {p.name for p in tmp_path.iterdir()} == {"index.html", "app.js", "style.css"}

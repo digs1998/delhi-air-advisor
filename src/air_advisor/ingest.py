@@ -7,8 +7,6 @@ from datetime import datetime, timedelta, timezone
 import requests
 from dotenv import load_dotenv
 
-from air_advisor.location import rounded
-
 API = "https://api.openaq.org/v3"
 PAGE_SIZE = 1000
 LOCAL_KM = 3
@@ -17,6 +15,15 @@ USABLE_HOURS = 24  # delayed readings up to this age still get a category
 OLDEST_HOURS = 72
 OTHER_POLLUTANTS = {"pm10", "no2", "so2", "co", "o3", "nh3"}
 OTHER_DAYS = 3  # covers a 24-hour average for a reading up to 24 hours old
+
+
+def rounded(lat, lon):
+    """About 1 km, so a precise location is never sent to OpenAQ."""
+    return round(lat, 2), round(lon, 2)
+
+
+def parse(stamp):
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
 
 
 def api_get(session, path, params):

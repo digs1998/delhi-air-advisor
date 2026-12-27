@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The page may only talk to itself and to Open-Meteo (place search, estimates). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com">
+<meta name="referrer" content="no-referrer">
+<title>Delhi Air Advisor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Delhi Air Advisor</h1><div class="sub" id="where">Choose a location to begin.</div></div>
+  <div>
+    <form id="search"><input id="place" placeholder="Search any place" aria-label="Search any place" autocomplete="off"> <button>Search</button> <button type="button" id="loc">◎ Use my location</button></form>
+    <div class="matches" id="matches"></div>
+    <div class="note" id="privacy">Your location stays in your browser where there is a station nearby. Otherwise coordinates rounded to about 1 km go to Open-Meteo. Searched names go to Open-Meteo.</div>
+  </div>
+</header>
+<div class="grid">
+  <section class="card c5" id="heroCard"><h2>Air quality now</h2><div id="hero"></div></section>
+  <section class="card c7"><h2>What to do</h2><div id="advice"></div></section>
+  <section class="card c12"><h2>Time outdoors: typical PM2.5 by hour, past 14 days</h2><div id="hours"></div></section>
+  <section class="card c6"><h2>Pollutants</h2><div id="pol"></div></section>
+  <section class="card c6"><h2>PM2.5, past 7 days <span style="text-transform:none">(µg/m³)</span></h2><div id="trend"></div></section>
+  <section class="card c12"><h2>Stations within about 3 km</h2><div id="stations"></div></section>
+  <section class="card c12 sub" id="sources"></section>
+</div>
+</main>
+<div id="tip"></div>
+<script src="app.js"></script>
+</body>
+</html>

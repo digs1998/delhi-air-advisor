@@ -1,6 +1,6 @@
 .env
 data/
-site/data/
+site/
 .venv/
 __pycache__/
 build/

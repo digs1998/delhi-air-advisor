@@ -1,17 +1,22 @@
 """Build the website's data file for Delhi NCR: `python -m air_advisor.export`.
 
+The website is generated into site/: the files from web/ plus site/data/air.json.
+Add --page-only to copy just the web files.
+
 One file holds every station, so the browser can pick the nearest one itself and
 no visitor's location is ever sent anywhere.
 """
 import json
 import os
+import shutil
 import sqlite3
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from air_advisor import aqi, ingest, readings
+from air_advisor import aqi, ingest
 
 # min longitude, min latitude, max longitude, max latitude
 NCR = "76.80,28.20,77.60,28.90"
@@ -19,7 +24,9 @@ HISTORY_DAYS = 14   # one request per sensor (14 x 24 hours fits in one page)
 TREND_DAYS = 7
 MIN_SAMPLES = 7     # days needed before an hour of the day counts as "typical"
 PAUSE_SECONDS = 1.1  # stay under 60 requests a minute
+SITE = "site"
 OUTPUT = "site/data/air.json"
+WEB = Path(__file__).parent / "web"
 IST = ZoneInfo("Asia/Kolkata")
 KINDS = {"CPCB": "Government monitor", "AirGradient": "Low-cost sensor"}
 
@@ -41,7 +48,7 @@ def typical_by_hour(rows):
     """Average PM2.5 for each hour of the day (IST); None where data is thin."""
     hours = [[] for _ in range(24)]
     for _, stamp, value in rows:
-        hours[readings.parse(stamp).astimezone(IST).hour].append(value)
+        hours[ingest.parse(stamp).astimezone(IST).hour].append(value)
     return [round(sum(v) / len(v), 1) if len(v) >= MIN_SAMPLES else None
             for v in hours]
 
@@ -66,7 +73,7 @@ def station_record(session, station, now, pause):
                           for _, hour, value in fetch(sensor_id)])
 
     latest_hour, latest_value = pm25[-1][1], pm25[-1][2]
-    rows = aqi.pollutant_rows(conn, station["sensor_id"], readings.parse(latest_hour))
+    rows = aqi.pollutant_rows(conn, station["sensor_id"], ingest.parse(latest_hour))
     for row in rows:
         row.pop("statement")
         row["average"] = round(row["average"], 2)
@@ -124,7 +131,15 @@ def write(data, path=OUTPUT):
     os.replace(partial, path)
 
 
+def copy_page(folder=SITE):
+    shutil.copytree(WEB, folder, dirs_exist_ok=True)
+
+
 def main():
+    copy_page()
+    if "--page-only" in sys.argv[1:]:
+        print(f"Copied the web page to {SITE}/")
+        return
     session = ingest.settings()[0]
     data = build(session, datetime.now(timezone.utc))
     write(data)

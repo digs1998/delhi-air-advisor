@@ -10,17 +10,6 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-SMOKE = """
-from importlib.util import find_spec
-from zoneinfo import ZoneInfo
-from streamlit.testing.v1 import AppTest
-ZoneInfo("Asia/Kolkata")
-app = AppTest.from_file(find_spec("air_advisor.dashboard").origin, default_timeout=60).run()
-assert not app.exception, app.exception
-assert "Share your location" in app.info[0].value
-"""
-
-
 def docker(*args):
     return subprocess.run(["docker", *args], capture_output=True, text=True)
 
@@ -53,29 +42,26 @@ def test_image_has_app_but_no_env_file_and_runs_unprivileged():
     assert result.returncode == 0, result.stderr
     uid, *files = result.stdout.split()
     assert uid != "0"
-    assert sorted(files) == [".streamlit", "data", "site"]
+    assert sorted(files) == ["data", "site"]
 
 
-def test_container_serves_the_dashboard():
+def test_container_serves_the_web_page():
     tag = "delhi-air-advisor:test"
     assert docker("build", "-t", tag, str(ROOT)).returncode == 0
-    started = docker("run", "-d", "--rm", "-p", "127.0.0.1::8501", tag)
+    started = docker("run", "-d", "--rm", "-p", "127.0.0.1::8000", tag)
     assert started.returncode == 0, started.stderr
     container = started.stdout.strip()
     try:
-        address = docker("port", container, "8501").stdout.split()[0]
+        address = docker("port", container, "8000").stdout.split()[0]
         assert address.startswith("127.0.0.1:")
-        for _ in range(60):
+        for _ in range(30):
             try:
-                with urllib.request.urlopen(f"http://{address}/_stcore/health", timeout=2) as r:
-                    assert r.read() == b"ok"
+                with urllib.request.urlopen(f"http://{address}/", timeout=2) as page:
+                    assert b"Delhi Air Advisor" in page.read()
                     break
             except OSError:
                 time.sleep(1)
         else:
             pytest.fail(docker("logs", container).stdout)
-        # The script itself must load inside the image, time zone data included.
-        result = docker("exec", container, "python", "-c", SMOKE)
-        assert result.returncode == 0, result.stderr
     finally:
         docker("rm", "-f", container)
