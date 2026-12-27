@@ -53,6 +53,17 @@ def typical_by_hour(rows):
             for v in hours]
 
 
+def indicative(latest, rows):
+    """A rough category for a station with too few hours for a real one. Uses the
+    higher of the latest hour and the average of the hours we have, so that one
+    clean hour cannot make a bad day look safe."""
+    pm25 = next((r for r in rows if r["pollutant"] == "pm25"), None)
+    if pm25 and pm25["category"]:
+        return None
+    value = max(latest, pm25["average"] if pm25 else latest)
+    return {"category": aqi.classify(value)[1], "pm25": round(value, 1)}
+
+
 def station_record(session, station, now, pause):
     """Everything the page shows for one station, or None if it has no PM2.5."""
     start = now - timedelta(days=HISTORY_DAYS)
@@ -90,6 +101,7 @@ def station_record(session, station, now, pause):
         "latest": {"time": latest_hour, "pm25": latest_value},
         "pollutants": rows,
         "overall": result and {k: result[k] for k in ("sub_index", "category", "main")},
+        "indicative": None if result else indicative(latest_value, rows),
         "trend": [[hour, value] for _, hour, value in pm25 if hour >= since],
         "typical_by_hour": typical_by_hour(pm25),
     }

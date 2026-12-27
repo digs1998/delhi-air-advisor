@@ -23,12 +23,12 @@ def stamp(hours_ago):
 
 
 def station(name="Near", km=1.0, age=1, category="Moderate", overall=True,
-            kind="Government monitor", pm25=80.0):
+            kind="Government monitor", pm25=80.0, indicative=None):
     row = {"pollutant": "pm25", "average": 80.0, "unit": "µg/m³", "period": 24,
            "hours": 24 if category else 4, "sub_index": 167 if category else None,
            "category": category}
     return {"id": 1, "name": name, "lat": HERE["latitude"] + km / 111.2, "lon": HERE["longitude"],
-            "source": "CPCB", "licence": None, "kind": kind, "latest": {"time": stamp(age), "pm25": pm25},
+            "indicative": indicative, "source": "CPCB", "licence": None, "kind": kind, "latest": {"time": stamp(age), "pm25": pm25},
             "pollutants": [row],
             "overall": {"sub_index": 167, "category": category, "main": ["pm25"]}
             if category and overall else None,
@@ -121,6 +121,16 @@ def test_too_few_hours_gives_a_reading_but_no_category_or_advice(open_page):
     page = open_page([station(category=None)])
     assert "Too few" in text(page, "#hero")
     assert aqi.ADVICE["Moderate"][1] not in text(page, "#advice")
+
+
+def test_indicative_reading_gets_colour_and_cited_official_advice(open_page):
+    page = open_page([station(category=None, pm25=239.0,
+                              indicative={"category": "Very Poor", "pm25": 239.0})])
+    assert "Indicative: Very Poor range" in text(page, "#hero")
+    assert aqi.ADVICE["Very Poor"][1] in text(page, "#advice")
+    assert "Indicative only" in text(page, "#advice") and "NCDC" in text(page, "#advice")
+    tint = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tint')")
+    assert tint == "#f0453a"
 
 
 def test_pm25_alone_is_not_called_an_aqi(open_page):

@@ -53,7 +53,9 @@ const tags = (list) => list.map((t) => `<span class="tag">${esc(t)}</span>`).joi
 
 function showHero(station) {
   const v = verdict(station), age = ageHours(station.latest.time);
-  const look = v ? LOOK[v.category] : NEUTRAL;
+  const rough = v ? null : station.indicative;
+  const category = v?.category ?? rough?.category;
+  const look = category ? LOOK[category] : NEUTRAL;
   paint(look);
   const pm = station.pollutants.find((r) => r.pollutant === "pm25");
   const delayed = age > FRESH_HOURS
@@ -68,17 +70,21 @@ function showHero(station) {
   } else {
     body = `<div class="aqi">${Math.round(station.latest.pm25)}</div>
       <div class="pill"><span class="dot"></span>µg/m³ PM2.5, latest hour</div>
-      <p class="quote">Too few of the last 24 hours to give an air quality category.</p>`;
+      ${rough ? `<p class="quote"><b>Indicative: ${esc(rough.category)} range.</b> Not an official category: too few of the last 24 hours.</p>`
+        : '<p class="quote">Too few of the last 24 hours to give an air quality category.</p>'}`;
   }
   $("hero").innerHTML = body + tags([`${station.name} · ${station.km.toFixed(1)} km`, station.kind,
     `${Math.round(age)} h old`, `${pm ? pm.hours : 0} of 24 hours`]) + delayed;
 
-  const advice = v && data.advice[v.category];
+  const advice = category && data.advice[category];
   if (!advice) return say("advice", "Advice needs an air quality category. CPCB's Sameer app may have more complete data.");
+  const basis = rough
+    ? `<div class="warn">Indicative only. CPCB categories need a 24-hour average; this uses ${rough.pm25} µg/m³ from the hours available.</div>` : "";
   $("advice").innerHTML = `<div class="advice">
     <div><span class="sub">Everyone</span><b>${esc(advice.general)}</b></div>
     <div><span class="sub">Vulnerable people</span><b>${esc(advice.vulnerable)}</b></div></div>
-    <p class="quote">Possible health consequence: ${esc(advice.consequence)}.</p>`;
+    <p class="quote">Possible health consequence: ${esc(advice.consequence)}.</p>${basis}
+    <p class="note">Quoted from <a href="${esc(data.sources.advice)}">Health Advisory on Air Pollution, NCDC, Ministry of Health</a>, table of AQI levels (page 6), for the ${esc(category)} category.</p>`;
 }
 
 function showHours(station) {
@@ -92,8 +98,8 @@ function showHours(station) {
   if (best === null) return say("hours", "Not enough history at this station to show a daily pattern.");
   const max = Math.max(...known), W = 1100, H = 150, bw = W / 24;
   const inBest = (i) => (i - best + 24) % 24 < 3;
-  const verdictNow = verdict(station);
-  const caution = verdictNow && LOOK[verdictNow.category][0] >= 3
+  const category = verdict(station)?.category ?? station.indicative?.category;
+  const caution = category && LOOK[category][0] >= 3
     ? "Lowest is not the same as safe. Follow the advice above even in these hours."
     : "A past pattern, not a forecast. Check the current reading before going out.";
   $("hours").innerHTML = `<p style="margin-bottom:16px"><b style="font-size:18px">Usually lowest: ${hh(best)} to ${hh(best + 3)}</b><br><span class="sub">${caution}</span></p>

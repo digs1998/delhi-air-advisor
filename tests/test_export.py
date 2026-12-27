@@ -80,3 +80,18 @@ def test_advice_covers_every_category():
 def test_page_is_copied_next_to_the_data(tmp_path):
     export.copy_page(tmp_path)
     assert {p.name for p in tmp_path.iterdir()} == {"index.html", "app.js", "style.css"}
+
+
+@pytest.mark.parametrize("latest, average, category", [
+    (239, 150, "Very Poor"),
+    (20, 150, "Very Poor"),   # one clean hour must not hide a bad day
+    (239, 20, "Very Poor"),
+    (20, 25, "Good")])
+def test_indicative_category_takes_the_worse_of_latest_and_average(latest, average, category):
+    rows = [{"pollutant": "pm25", "category": None, "average": average}]
+    assert export.indicative(latest, rows)["category"] == category
+
+
+def test_no_indicative_category_when_there_is_a_real_one():
+    rows = [{"pollutant": "pm25", "category": "Poor", "average": 100}]
+    assert export.indicative(100, rows) is None
