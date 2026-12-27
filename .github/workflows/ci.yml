@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only, and no secrets: tests never call live APIs.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to exact commits, so a moved tag cannot change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # the secret scan reads the whole history
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"  # same as the Dockerfile
+
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gitleaks.tar.gz" | sha256sum --check
+          sudo tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
+          rm gitleaks.tar.gz
+
+      - name: Scan history for secrets
+        run: gitleaks git -c .gitleaks.toml --redact --no-banner .
+
+      - name: Install the project
+        run: |
+          pip install -e ".[dev]" pre-commit
+          playwright install --with-deps chromium
+
+      # Includes building the Docker image and serving the page from it.
+      - name: Test
+        shell: bash  # makes the step fail when pytest fails, despite the pipe
+        run: pytest -q -rs | tee result.txt
+
+      # Locally, tests skip without Docker or a browser. In CI that must not pass.
+      - name: Fail if any test was skipped
+        run: "! grep -E 'SKIPPED|[0-9]+ skipped' result.txt"
