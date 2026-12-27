@@ -58,3 +58,26 @@ def test_stations_beyond_3_km_are_chosen_only_on_request():
                 station("far", 9000, "2026-12-27T05:00:00Z")]
     assert [s["name"] for s in ingest.select_stations(stations, NOW)] == ["near"]
     assert len(ingest.select_stations(stations, NOW, include_far=True)) == 2
+
+
+def test_rate_limit_reply_waits_for_the_reset(monkeypatch):
+    class Reply:
+        def __init__(self, status):
+            self.status_code, self.headers = status, {"x-ratelimit-reset": "45"}
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": []}
+
+    class Session:
+        replies = [Reply(429), Reply(200)]
+
+        def get(self, *args, **kwargs):
+            return self.replies.pop(0)
+
+    waits = []
+    monkeypatch.setattr(ingest.time, "sleep", waits.append)
+    assert ingest.api_get(Session(), "/x", {}) == []
+    assert waits == [45]

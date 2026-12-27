@@ -57,7 +57,7 @@ def test_container_serves_the_web_page():
         for _ in range(30):
             try:
                 with urllib.request.urlopen(f"http://{address}/", timeout=2) as page:
-                    assert b"Delhi Air Advisor" in page.read()
+                    assert b"Air Advisor" in page.read()
                     break
             except OSError:
                 time.sleep(1)

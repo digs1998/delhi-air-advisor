@@ -21,6 +21,7 @@ const ist = (stamp) => new Date(stamp).toLocaleString("en-IN",
 const hh = (h) => String(h % 24).padStart(2, "0") + ":00";
 
 let data = null;
+let latestTurn = 0;
 
 function km(a, b) {
   const rad = (d) => d * Math.PI / 180;
@@ -149,40 +150,81 @@ function showStations(local) {
     ${disagreement(local) ? '<div class="warn">A government monitor and a low-cost sensor differ widely for the same hour. They are shown separately, not averaged.</div>' : ""}`;
 }
 
-async function showEstimate(here, nearestKm) {
+// Cards that need a current station nearby are hidden when there is none.
+function layout(local, stations) {
+  for (const card of document.querySelectorAll(".local")) card.hidden = !local;
+  $("stationsCard").hidden = !stations;
+  $("heroCard").classList.toggle("c5", local);
+  $("heroCard").classList.toggle("c12", !local);
+}
+
+function heading(place) {
+  $("title").textContent = document.title = place ? `Air Advisor · ${place}` : "Air Advisor";
+}
+
+async function showEstimate(here, nearestKm, turn) {
   paint(NEUTRAL);
-  say("advice", "No health advice from an estimate, because it can be well below what a nearby monitor would read.");
-  for (const id of ["hours", "pol", "trend"]) say(id, "Needs measured readings nearby.");
-  say("stations", `No monitoring station in this data within ${LOCAL_KM} km. The nearest is ${Math.round(nearestKm)} km away.`);
+  layout(false, false);
+  const none = `No monitoring station within ${LOCAL_KM} km (nearest: ${Math.round(nearestKm)} km).`;
   say("hero", "Asking Open-Meteo for an estimate…");
   try {
     const url = "https://air-quality-api.open-meteo.com/v1/air-quality?current=pm2_5" +
       `&latitude=${here.lat.toFixed(2)}&longitude=${here.lon.toFixed(2)}`;
     const value = (await (await fetch(url)).json()).current.pm2_5;
     if (typeof value !== "number") throw new Error("no value");
+    if (turn !== latestTurn) return;
     $("hero").innerHTML = `<div class="aqi">${Math.round(value)}</div><div class="pill"><span class="dot"></span>Model estimate, µg/m³ PM2.5</div>
-      <p class="quote">A computer model covering a wide area, not a measurement of your street.</p>${tags(["Open-Meteo, CC BY 4.0", "Not local"])}`;
+      <p class="quote">${none} This is a computer model covering a wide area, not a measurement of your street, so no health advice is given from it.</p>${tags(["Open-Meteo, CC BY 4.0", "Not local"])}`;
   } catch {
-    say("hero", "No estimate available right now.");
+    if (turn === latestTurn) say("hero", `${none} No estimate is available right now.`);
   }
 }
 
-function show(here) {
+// Station details come in one file per map square.
+async function details(near) {
+  const tiles = [...new Set(near.map((s) => s.tile))];
+  const files = await Promise.all(tiles.map(async (tile) => {
+    const response = await fetch(`data/tiles/${tile}.json`, { cache: "no-cache" });
+    if (!response.ok) throw new Error(response.status);
+    return (await response.json()).stations;
+  }));
+  const full = new Map(files.flat().map((s) => [s.id, s]));
+  return near.filter((s) => full.has(s.id)).map((s) => ({ ...full.get(s.id), km: s.km }));
+}
+
+async function show(here) {
+  const turn = ++latestTurn;  // a newer choice wins over a slower, older one
   const all = data.stations.map((s) => ({ ...s, km: km(here, s) })).sort((a, b) => a.km - b.km);
-  const local = all.filter((s) => s.km <= LOCAL_KM);
+  const near = all.filter((s) => s.km <= LOCAL_KM);
   const next = new Date(Date.parse(data.generated_at) + UPDATE_HOURS * 36e5).toISOString();
   $("where").textContent = `${here.label} · data updated ${ist(data.generated_at)}` +
     (ageHours(data.generated_at) > 2 * UPDATE_HOURS ? " · updates are running late" : ` · next about ${ist(next)}`);
-  if (!local.length) return showEstimate(here, all[0]?.km ?? Infinity);
+  heading(here.place);
+  if (!near.length) return showEstimate(here, all[0]?.km ?? Infinity, turn);
+
+  let local;
+  try {
+    local = await details(near);
+  } catch {
+    local = [];
+  }
+  if (turn !== latestTurn) return;
+  if (!local.length) {
+    paint(NEUTRAL);
+    layout(false, false);
+    return say("hero", "Station data could not be loaded. Try again later.");
+  }
+  // Station names look like "Colaba, Mumbai - MPCB".
+  if (!here.place) heading(local[0].name.split(" - ")[0]);
 
   showStations(local);
   const station = headline(local);
   if (!station) {
     paint(NEUTRAL);
-    say("hero", `No station within ${LOCAL_KM} km has reported in the last ${USABLE_HOURS} hours, so no category is shown.`);
-    for (const id of ["advice", "hours", "pol", "trend"]) say(id, "Needs a current reading.");
-    return;
+    layout(false, true);
+    return say("hero", `No station within ${LOCAL_KM} km has reported in the last ${USABLE_HOURS} hours, so no category or advice is shown.`);
   }
+  layout(true, true);
   showHero(station);
   showHours(station);
   showPollutants(station);
@@ -199,7 +241,7 @@ async function search(name) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = [r.name, r.admin1, r.country].filter(Boolean).join(", ");
-      button.onclick = () => { $("matches").textContent = ""; show({ lat: r.latitude, lon: r.longitude, label: button.textContent }); };
+      button.onclick = () => { $("matches").textContent = ""; show({ lat: r.latitude, lon: r.longitude, label: button.textContent, place: r.name }); };
       $("matches").append(button);
     }
   } catch {

@@ -31,7 +31,10 @@ def api_get(session, path, params):
     for attempt in range(5):
         response = session.get(f"{API}{path}", params=params, timeout=60)
         if response.status_code == 429 or response.status_code >= 500:
-            time.sleep(2 ** attempt * 2)
+            wait = 2 ** attempt * 2
+            if response.status_code == 429:  # wait for the limit to reset
+                wait = max(wait, int(response.headers.get("x-ratelimit-reset", 60)))
+            time.sleep(wait)
             continue
         response.raise_for_status()
         return response.json()["results"]

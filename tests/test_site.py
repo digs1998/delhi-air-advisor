@@ -27,7 +27,7 @@ def station(name="Near", km=1.0, age=1, category="Moderate", overall=True,
     row = {"pollutant": "pm25", "average": 80.0, "unit": "µg/m³", "period": 24,
            "hours": 24 if category else 4, "sub_index": 167 if category else None,
            "category": category}
-    return {"id": 1, "name": name, "lat": HERE["latitude"] + km / 111.2, "lon": HERE["longitude"],
+    return {"id": name, "name": name, "lat": HERE["latitude"] + km / 111.2, "lon": HERE["longitude"],
             "indicative": indicative, "source": "CPCB", "licence": None, "kind": kind, "latest": {"time": stamp(age), "pm25": pm25},
             "pollutants": [row],
             "overall": {"sub_index": 167, "category": category, "main": ["pm25"]}
@@ -52,10 +52,11 @@ def open_page(browser):
     contexts, errors = [], []
 
     def open_(stations, locate=True):
-        data = {"generated_at": stamp(0), "stations": stations,
+        full = {"generated_at": stamp(0), "stations": stations,
                 "sources": {"advice": "https://example.test/advice"},
                 "advice": {n: dict(zip(("consequence", "general", "vulnerable"), t))
                            for n, t in aqi.ADVICE.items()}}
+        data, tiles = export.split(full)
         context = browser.new_context(geolocation=HERE, permissions=["geolocation"])
         contexts.append(context)
         page = context.new_page()
@@ -69,6 +70,8 @@ def open_page(browser):
                 path = url[len(ORIGIN):] or "index.html"
                 if path == "data/air.json":
                     return route.fulfill(json=data)
+                if path.startswith("data/tiles/"):
+                    return route.fulfill(json={"stations": tiles[Path(path).stem]})
                 return route.fulfill(body=(SITE / path).read_bytes(),
                                      content_type=TYPES[Path(path).suffix])
             headers = {"Access-Control-Allow-Origin": "*"}
@@ -141,7 +144,9 @@ def test_no_nearby_station_gives_an_estimate_without_advice(open_page):
     page = open_page([station(km=14)])
     page.wait_for_selector("#hero .aqi")
     assert "Model estimate" in text(page, "#hero")
-    assert "No health advice" in text(page, "#advice")
+    assert "no health advice" in text(page, "#hero")
+    assert not page.locator("#advice").is_visible()
+    assert not page.locator("#pol").is_visible()
     [sent] = [url for url in page.sent if "air-quality-api" in url]
     assert "latitude=28.61&longitude=77.21" in sent
 
@@ -152,6 +157,24 @@ def test_search_for_a_place(open_page):
     page.press("#place", "Enter")
     page.click("text=Testville")
     assert "Testville" in text(page, "#where")
+    page.wait_for_selector("#advice *")
+    assert text(page, "#title") == "Air Advisor · Testville" == page.title()
+
+
+def test_heading_names_the_nearest_station_after_sharing_location(open_page):
+    page = open_page([station("Colaba, Mumbai - MPCB")])
+    assert text(page, "#title") == "Air Advisor · Colaba, Mumbai"
+
+
+def test_cards_come_back_after_an_uncovered_place(open_page):
+    page = open_page([station(km=14)])
+    page.wait_for_selector("#hero .aqi")
+    assert not page.locator("#stations").is_visible()
+    page.context.set_geolocation({"latitude": HERE["latitude"] + 14 / 111.2,
+                                  "longitude": HERE["longitude"]})
+    page.click("#loc")
+    page.wait_for_selector("#advice *")
+    assert page.locator("#pol").is_visible()
 
 
 def test_flags_disagreeing_monitor_and_sensor(open_page):

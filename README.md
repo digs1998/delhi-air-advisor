@@ -1,6 +1,6 @@
 # Delhi air advisor
 
-Air quality for Delhi NCR from measured stations, with official health advice.
+Air quality in India's tier 1 and tier 2 cities from measured stations, with official health advice.
 
 **Live dashboard: https://digs1998.github.io/delhi-air-advisor/**
 
@@ -17,7 +17,9 @@ Air quality for Delhi NCR from measured stations, with official health advice.
     docker build -t delhi-air-advisor .
     docker run --rm --env-file .env -v "$PWD/site/data:/app/site/data" delhi-air-advisor python -m air_advisor.export
 
-This takes about 15 minutes and writes to `site/data/`.
+This takes about 1 hour 10 minutes, because of OpenAQ's request limits, and writes
+to `site/data/`. Do not run it while the deploy workflow is running: both use the
+same API key and limit.
 
 ## Publishing
 

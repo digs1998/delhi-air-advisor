@@ -40,8 +40,11 @@ def build(monkeypatch, locations, **kwargs):
 
 def test_file_has_readings_advice_and_history(monkeypatch, tmp_path):
     data = build(monkeypatch, [location(1)])
-    export.write(data, tmp_path / "out" / "air.json")
-    [station] = json.loads((tmp_path / "out" / "air.json").read_text())["stations"]
+    export.write(data, tmp_path / "out")
+    [entry] = json.loads((tmp_path / "out" / "air.json").read_text())["stations"]
+    tile = tmp_path / "out" / "tiles" / f"{entry['tile']}.json"
+    [station] = json.loads(tile.read_text())["stations"]
+    assert entry["id"] == station["id"] and "pollutants" not in entry
 
     assert station["kind"] == "Government monitor"
     assert station["licence"] is None
@@ -71,6 +74,28 @@ def test_one_failing_station_does_not_stop_the_export(monkeypatch):
 def test_refuses_to_publish_when_many_stations_fail(monkeypatch):
     with pytest.raises(SystemExit):
         build(monkeypatch, [location(1), location(2)], broken={2})
+
+
+def test_far_apart_stations_go_in_different_files(tmp_path):
+    mumbai = location(2) | {"coordinates": {"latitude": 18.91, "longitude": 72.81}}
+    with pytest.MonkeyPatch.context() as patch:
+        data = build(patch, [location(1), mumbai])
+    export.write(data, tmp_path)
+    assert sorted(p.name for p in (tmp_path / "tiles").iterdir()) == ["18_72.json", "28_76.json"]
+
+
+def test_only_listed_cities_are_read_and_tier_1_comes_last(monkeypatch):
+    def at(number, lat, lon):
+        return location(number) | {"coordinates": {"latitude": lat, "longitude": lon}}
+
+    delhi, jaipur, nowhere = at(1, 28.65, 77.23), at(2, 26.92, 75.79), at(3, 24.0, 81.0)
+    monkeypatch.setattr(ingest, "api_get", fake_api([delhi, jaipur, nowhere]))
+    found = export.find_stations(None, NOW)
+    assert [s["name"] for s in found] == ["Station 2", "Station 1"]
+
+
+def test_requests_stay_under_the_hourly_limit():
+    assert 3600 / export.PAUSE_SECONDS < 2000
 
 
 def test_advice_covers_every_category():

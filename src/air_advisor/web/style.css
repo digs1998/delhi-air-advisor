@@ -47,3 +47,4 @@ a{color:inherit}
 .warn{background:color-mix(in srgb,#ffb020 22%,var(--glass));border:1px solid var(--edge);border-radius:16px;padding:9px 13px;margin-top:12px;font-size:13px}
 .matches{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
 :root{--tint:#8e97a8;--deep:#4a5366}
+[hidden] { display: none !important; }

@@ -6,13 +6,13 @@
 <!-- The page may only talk to itself and to Open-Meteo (place search, estimates). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com">
 <meta name="referrer" content="no-referrer">
-<title>Delhi Air Advisor</title>
+<title>Air Advisor</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
 <header>
-  <div><h1>Delhi Air Advisor</h1><div class="sub" id="where">Choose a location to begin.</div></div>
+  <div><h1 id="title">Air Advisor</h1><div class="sub" id="where">Choose a location to begin.</div></div>
   <div>
     <form id="search"><input id="place" placeholder="Search any place" aria-label="Search any place" autocomplete="off"> <button>Search</button> <button type="button" id="loc">◎ Use my location</button></form>
     <div class="matches" id="matches"></div>
@@ -21,11 +21,11 @@
 </header>
 <div class="grid">
   <section class="card c5" id="heroCard"><h2>Air quality now</h2><div id="hero"></div></section>
-  <section class="card c7"><h2>What to do</h2><div id="advice"></div></section>
-  <section class="card c12"><h2>Time outdoors: typical PM2.5 by hour, past 14 days</h2><div id="hours"></div></section>
-  <section class="card c6"><h2>Pollutants</h2><div id="pol"></div></section>
-  <section class="card c6"><h2>PM2.5, past 7 days <span style="text-transform:none">(µg/m³)</span></h2><div id="trend"></div></section>
-  <section class="card c12"><h2>Stations within about 3 km</h2><div id="stations"></div></section>
+  <section class="card c7 local"><h2>What to do</h2><div id="advice"></div></section>
+  <section class="card c12 local"><h2>Time outdoors: typical PM2.5 by hour, past 14 days</h2><div id="hours"></div></section>
+  <section class="card c6 local"><h2>Pollutants</h2><div id="pol"></div></section>
+  <section class="card c6 local"><h2>PM2.5, past 7 days <span style="text-transform:none">(µg/m³)</span></h2><div id="trend"></div></section>
+  <section class="card c12" id="stationsCard"><h2>Stations within about 3 km</h2><div id="stations"></div></section>
   <section class="card c12 sub" id="sources"></section>
 </div>
 </main>
