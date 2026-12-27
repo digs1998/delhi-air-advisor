@@ -1,6 +1,8 @@
-# Delhi air advisor: step 1 (ingestion)
+# Delhi air advisor
 
 Air quality for Delhi NCR from measured stations, with official health advice.
+
+**Live dashboard: https://digs1998.github.io/delhi-air-advisor/**
 
 ## Set up
 
@@ -10,20 +12,12 @@ Air quality for Delhi NCR from measured stations, with official health advice.
     cp .env.example .env          # add your OpenAQ key
     python -m pytest
 
-## Run the website
-
-    python -m air_advisor.export                  # builds site/ with the data (about 15 minutes)
-    python -m http.server 8000 --bind 127.0.0.1 --directory site
-
-Then open http://localhost:8000.
-
-## With Docker
+## Build the data
 
     docker build -t delhi-air-advisor .
     docker run --rm --env-file .env -v "$PWD/site/data:/app/site/data" delhi-air-advisor python -m air_advisor.export
-    docker run --rm -p 127.0.0.1:8000:8000 -v "$PWD/site/data:/app/site/data" delhi-air-advisor
 
-Keep the `127.0.0.1:` part, so other devices on your network cannot reach it.
+This takes about 15 minutes and writes to `site/data/`.
 
 ## Publishing
 
